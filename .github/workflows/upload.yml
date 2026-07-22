@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       ipa_url:
-        description: "Direct download URL for the .ipa (from Unity Cloud Build's Artifacts tab)"
+        description: "Google Drive share link for the .ipa"
         required: true
         type: string
 
@@ -12,8 +12,11 @@ jobs:
   upload:
     runs-on: macos-latest
     steps:
+      - name: Install gdown
+        run: pip3 install gdown
+
       - name: Download the .ipa
-        run: curl -L -o app.ipa "${{ inputs.ipa_url }}"
+        run: gdown --fuzzy "${{ inputs.ipa_url }}" -O app.ipa
 
       - name: Write App Store Connect API key
         run: |
