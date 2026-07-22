@@ -16,7 +16,9 @@ jobs:
         run: pip3 install --break-system-packages gdown
 
       - name: Download the .ipa
-        run: gdown --fuzzy "${{ inputs.ipa_url }}" -O app.ipa
+        run: |
+          FILE_ID=$(echo "${{ inputs.ipa_url }}" | sed -n 's#.*/d/\([^/]*\).*#\1#p')
+          gdown "$FILE_ID" -O app.ipa
 
       - name: Write App Store Connect API key
         run: |
