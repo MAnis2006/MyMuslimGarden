@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       ipa_url:
-        description: "Google Drive share link for the .ipa"
+        description: "Unity build share link or Google Drive link for the .ipa"
         required: true
         type: string
 
@@ -16,15 +16,28 @@ jobs:
         run: pip3 install --break-system-packages gdown
 
       - name: Download the .ipa
+        env:
+          IPA_URL: ${{ inputs.ipa_url }}
         run: |
-          FILE_ID=$(echo "${{ inputs.ipa_url }}" | sed -n 's#.*/d/\([^/]*\).*#\1#p')
-          gdown "$FILE_ID" -O app.ipa
+          set -euo pipefail
+          case "$IPA_URL" in
+            *shareId=*)
+              SHARE_ID=$(echo "$IPA_URL" | sed 's/.*shareId=\([^&]*\).*/\1/')
+              curl -fsSL "https://build-api.cloud.unity3d.com/api/v1/shares/$SHARE_ID" -o share.json
+              curl -fsSL --retry 3 "$(jq -r '.links.download_primary.href' share.json)" -o app.ipa
+              ;;
+            *)
+              FILE_ID=$(echo "$IPA_URL" | sed -n 's#.*/d/\([^/]*\).*#\1#p')
+              gdown "$FILE_ID" -O app.ipa
+              ;;
+          esac
+          unzip -tq app.ipa
 
       - name: Write App Store Connect API key
         run: |
           mkdir -p ~/.appstoreconnect/private_keys
           echo "${{ secrets.ASC_PRIVATE_KEY }}" | base64 -d > ~/.appstoreconnect/private_keys/AuthKey_${{ secrets.ASC_KEY_ID }}.p8
-          
+
       - name: Upload to App Store Connect
         run: |
           xcrun altool --upload-app \
